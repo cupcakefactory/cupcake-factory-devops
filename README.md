@@ -1,6 +1,6 @@
 # Cupcake Factory - Projet DevOps
 
-Cupcake Factory est une application web de gestion (CRUD) en PHP et MariaDB, déployée sur un cluster Kubernetes haute disponibilité que j'ai construit et automatisé de A à Z.
+Cupcake Factory est une application web de gestion (CRUD) en PHP et MariaDB, déployée sur un cluster Kubernetes haute disponibilité que j'ai construit et automatisé de A à Z. Toute l'infrastructure est décrite en code (Terraform et Ansible) et se reconstruit automatiquement avec un pipeline GitLab CI : le projet est entièrement reproductible.
 
 ## Contexte
 
@@ -47,6 +47,19 @@ Argo CD déploie les applications à partir du dépôt Git (GitOps) : l'état du
 ![Grafana](6-grafana.png)
 
 Tableau de bord Grafana alimenté par Prometheus : nombre de pods par namespace, mémoire par environnement, espace disque par nœud, santé des nœuds, requêtes HTTP et erreurs 4xx et 5xx vues par Traefik.
+
+Le tableau de bord est reproductible : il est décrit dans un fichier JSON versionné dans Git et déployé automatiquement par Ansible (ConfigMap chargée par Grafana). Si le cluster est détruit puis reconstruit, le même dashboard réapparaît sans aucune configuration manuelle.
+
+## Sauvegarde et reprise après sinistre
+
+Velero sauvegarde chaque jour les objets Kubernetes et le dump de la base MariaDB vers un bucket Garage (stockage compatible S3), hébergé sur une VM dédiée, en dehors du cluster.
+
+- **RPO (perte de données maximale acceptée) : 1 jour.** Une sauvegarde est faite chaque jour, donc au pire je perds les données d'une journée.
+- **RTO (temps pour remettre le service en route) : environ 1 h 30.**
+
+En cas de sinistre, je reconstruis le cluster avec le pipeline, puis je restaure les données depuis la sauvegarde.
+
+Limite connue : la base MariaDB tourne sur un seul worker. Une réplication de la base serait l'évolution naturelle pour réduire encore le RPO.
 
 ## L'application
 
