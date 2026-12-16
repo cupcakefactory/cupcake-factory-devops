@@ -59,8 +59,6 @@ Velero sauvegarde chaque jour les objets Kubernetes et le dump de la base MariaD
 
 En cas de sinistre, je reconstruis le cluster avec le pipeline, puis je restaure les données depuis la sauvegarde.
 
-Limite connue : la base MariaDB tourne sur un seul worker. Une réplication de la base serait l'évolution naturelle pour réduire encore le RPO.
-
 ## L'application
 
 ![Application Cupcake Factory](7-application.png)
