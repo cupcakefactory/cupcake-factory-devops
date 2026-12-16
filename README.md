@@ -11,3 +11,39 @@ Projet réalisé seule dans le cadre de ma formation DevOps (RNCP, niveau 6). Il
 Démontrer que je sais concevoir, déployer, superviser et exploiter une infrastructure complète : cluster kubeadm avec 3 masters et 2 workers sur Proxmox, infrastructure décrite en code avec Terraform et Ansible, déploiement continu avec GitLab CI et Argo CD, supervision avec Prometheus et Grafana, sauvegardes avec Garage et Velero.
 
 Le code source est hébergé sur GitLab et n'est pas public. Je le présente volontiers en entretien.
+
+## Architecture
+
+![Architecture du cluster](1-architecture-cluster.png)
+
+Cluster Kubernetes haute disponibilité installé avec kubeadm sur Proxmox : 3 masters et 2 workers. HAProxy et Keepalived assurent une adresse virtuelle unique vers les 3 masters, donc le cluster reste administrable si l'un d'eux tombe. Sur le premier worker tournent l'application (PHP et nginx) et la supervision (Prometheus et Grafana) ; sur le second, la base MariaDB avec son stockage persistant. Traefik, cert-manager, Argo CD et Velero complètent l'ensemble. Le GitLab Runner et la VM de sauvegarde (Garage) sont deux machines dédiées.
+
+## Flux d'accès
+
+![Flux d'accès](2-flux-acces.png)
+
+Le visiteur passe par Cloudflare (DNS), puis par Traefik, qui limite le débit à 10 requêtes par seconde. Traefik envoie les requêtes à nginx, qui les transmet en FastCGI à PHP-FPM, lequel interroge MariaDB. Les interfaces d'administration (Argo CD et Grafana) sont protégées par une authentification basique.
+
+## Pipeline d'infrastructure
+
+![Pipeline d'infrastructure](3-pipeline-infra.png)
+
+Pipeline GitLab CI qui construit toute l'infrastructure : vérifications (terraform fmt et validate, gitleaks pour détecter les secrets, ansible-lint), puis plan, apply et configure. Terraform crée les machines, Ansible installe et configure le cluster. Le résultat en bas montre les 5 nœuds en état Ready. Les étapes de destruction sont manuelles.
+
+## Déploiement continu avec Argo CD
+
+![Argo CD](4-argocd.png)
+
+Argo CD déploie les applications à partir du dépôt Git (GitOps) : l'état du cluster suit ce qui est écrit dans Git. Toutes les applications (PHP, nginx, MariaDB en dev, staging et prod, plus les composants du cluster) sont en état Healthy et Synced.
+
+## Supervision
+
+![Grafana](5-grafana.png)
+
+Tableau de bord Grafana alimenté par Prometheus : nombre de pods par namespace, mémoire par environnement, espace disque par nœud, santé des nœuds, requêtes HTTP et erreurs 4xx et 5xx vues par Traefik.
+
+## L'application
+
+![Application Cupcake Factory](6-application.png)
+
+Cupcake Factory : liste des ingrédients d'une pâtisserie avec recherche, tri, ajout, modification et suppression.
