@@ -30,20 +30,26 @@ Le visiteur passe par Cloudflare (DNS), puis par Traefik, qui limite le débit �
 
 Pipeline GitLab CI qui construit toute l'infrastructure : vérifications (terraform fmt et validate, gitleaks pour détecter les secrets, ansible-lint), puis plan, apply et configure. Terraform crée les machines, Ansible installe et configure le cluster. Le résultat en bas montre les 5 nœuds en état Ready. Les étapes de destruction sont manuelles.
 
+## Pipeline de l'application
+
+![Pipeline de l'application](4-pipeline-app.png)
+
+Pipeline GitLab CI propre à l'application. Les vérifications : gitleaks (détection de secrets), psalm_sast (failles de sécurité du code PHP), lint_php (norme PSR-12), lint_yaml, lint_helm (validité des trois charts Helm : mariadb, nginx, php) et les tests unitaires PHP avec PHPUnit. Ensuite, build construit les images Docker php et nginx. Run démarre les trois conteneurs sur un réseau temporaire avec des mots de passe aléatoires, attend que MariaDB soit prête et vérifie que l'application répond sans erreur. Push envoie les images dans le registre GitLab. Le déploiement est automatique en dev, et lancé manuellement en staging puis en production.
+
 ## Déploiement continu avec Argo CD
 
-![Argo CD](4-argocd.png)
+![Argo CD](5-argocd.png)
 
 Argo CD déploie les applications à partir du dépôt Git (GitOps) : l'état du cluster suit ce qui est écrit dans Git. Toutes les applications (PHP, nginx, MariaDB en dev, staging et prod, plus les composants du cluster) sont en état Healthy et Synced.
 
 ## Supervision
 
-![Grafana](5-grafana.png)
+![Grafana](6-grafana.png)
 
 Tableau de bord Grafana alimenté par Prometheus : nombre de pods par namespace, mémoire par environnement, espace disque par nœud, santé des nœuds, requêtes HTTP et erreurs 4xx et 5xx vues par Traefik.
 
 ## L'application
 
-![Application Cupcake Factory](6-application.png)
+![Application Cupcake Factory](7-application.png)
 
 Cupcake Factory : liste des ingrédients d'une pâtisserie avec recherche, tri, ajout, modification et suppression.
